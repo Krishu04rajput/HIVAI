@@ -1,0 +1,107 @@
+<!doctype html>
+<!-- HIVAI Neural Nucleus — iPad-compatible test build -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#020609">
+<title>HIVAI — Neural Nucleus</title>
+<style>
+:root{color-scheme:dark;--cyan:#00eaff;--blue:#009dff}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#020609}
+body{min-height:100svh;min-height:100dvh;display:grid;place-items:center;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.scene{position:relative;width:min(100vw,100vh,900px);height:min(100vw,100vh,900px);width:min(100vw,100svh,900px);height:min(100vw,100svh,900px);display:grid;place-items:center;isolation:isolate}
+#neural{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2;touch-action:pan-y}
+.fallback{position:absolute;z-index:1;width:46%;aspect-ratio:1;border-radius:50%;border:1px solid rgba(0,220,255,.5);background:radial-gradient(circle,rgba(0,234,255,.22) 0%,rgba(0,150,255,.12) 35%,transparent 70%);box-shadow:0 0 35px rgba(0,220,255,.22),inset 0 0 35px rgba(0,220,255,.15);animation:breathe 5s ease-in-out infinite}
+.fallback:before,.fallback:after{content:"";position:absolute;inset:9%;border:1px solid rgba(0,220,255,.55);border-radius:48% 52% 44% 56%;transform:rotate(35deg);box-shadow:0 0 15px rgba(0,220,255,.2)}
+.fallback:after{transform:rotate(-48deg);inset:18%;border-color:rgba(100,245,255,.65)}
+.core{position:absolute;z-index:3;width:7%;aspect-ratio:1;border-radius:50%;background:#eaffff;box-shadow:0 0 12px 5px #00eaff,0 0 34px 16px rgba(0,190,255,.55),0 0 90px 35px rgba(0,150,255,.18);animation:corepulse 5s ease-in-out infinite;pointer-events:none}
+.vignette{position:absolute;inset:0;z-index:4;pointer-events:none;background:radial-gradient(circle at center,transparent 35%,rgba(0,0,0,.16) 70%,#020609 100%)}
+.core-label{position:absolute;z-index:5;top:calc(50% + min(29vw,190px));text-align:center;letter-spacing:.3em;color:rgba(105,238,255,.72);font-size:clamp(8px,1.5vw,11px);text-transform:uppercase;white-space:nowrap;text-shadow:0 0 12px rgba(0,234,255,.5);pointer-events:none}
+.core-label strong{display:block;margin-bottom:8px;color:#d5fbff;font-size:clamp(12px,2vw,15px);font-weight:500;letter-spacing:.48em}
+.status{position:fixed;z-index:6;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;color:rgba(116,211,226,.58);font-size:9px;letter-spacing:.18em;white-space:nowrap;pointer-events:none}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--cyan);box-shadow:0 0 9px var(--cyan);animation:blink 2s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(.91)}50%{transform:scale(1.06)}}
+@keyframes corepulse{0%,100%{transform:scale(.86);opacity:.82}50%{transform:scale(1.14);opacity:1}}
+@keyframes blink{50%{opacity:.25}}
+@media(orientation:landscape) and (max-height:520px){.scene{width:min(90vh,90vw,900px);height:min(90vh,90vw,900px)}.core-label{top:calc(50% + 28vh)}.status{bottom:10px}}
+@media(prefers-reduced-motion:reduce){.fallback,.core,.dot{animation:none}}
+</style>
+</head>
+<body>
+<main class="scene" aria-label="Animated cyan neural nucleus">
+  <div class="fallback" aria-hidden="true"></div>
+  <canvas id="neural" aria-hidden="true"></canvas>
+  <div class="core" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="core-label"><strong>HIVAI</strong>NEURAL NUCLEUS</div>
+</main>
+<div class="status"><span class="dot"></span> CORE ACTIVE <span>·</span> SYNAPTIC FLOW</div>
+<script>
+(() => {
+  'use strict';
+  const canvas=document.getElementById('neural');
+  const ctx=canvas && canvas.getContext ? canvas.getContext('2d',{alpha:true}) : null;
+  if(!ctx) return;
+  let w=0,h=0,dpr=1,nodes=[];
+  const TAU=Math.PI*2;
+  const rand=(a,b)=>a+Math.random()*(b-a);
+  function createNodes(){
+    nodes=[];
+    const count=Math.round(Math.max(65,Math.min(125,w*.17)));
+    for(let i=0;i<count;i++) nodes.push({theta:Math.acos(rand(-1,1)),phi:rand(0,TAU),shell:Math.sqrt(Math.random()),phase:rand(0,TAU),speed:rand(.35,1.15),size:rand(.8,2.0)});
+  }
+  function resize(){
+    const rect=canvas.getBoundingClientRect();
+    const width=Math.max(1,rect.width||window.innerWidth||320);
+    const height=Math.max(1,rect.height||window.innerHeight||320);
+    dpr=Math.min(window.devicePixelRatio||1,1.75);
+    w=width;h=height;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);createNodes();
+  }
+  function project(n,t,radius){
+    const a=n.phi+Math.sin(t*.00022+n.phase)*.12;
+    const b=n.theta+Math.sin(t*.0003+n.phase)*.045;
+    const rr=radius*n.shell*(1+.035*Math.sin(t*.001*n.speed+n.phase));
+    const x=rr*Math.sin(b)*Math.cos(a),y=rr*Math.cos(b),z=rr*Math.sin(b)*Math.sin(a);
+    const rot=t*.00011,xr=x*Math.cos(rot)-z*Math.sin(rot),zr=x*Math.sin(rot)+z*Math.cos(rot);
+    const perspective=520/(520+zr);
+    return{x:w/2+xr*perspective,y:h/2+y*perspective,z,s:perspective};
+  }
+  function draw(t){
+    if(!w||!h) resize();
+    ctx.clearRect(0,0,w,h);
+    const min=Math.min(w,h),breath=(1-Math.cos(t*.00115))/2;
+    const radius=min*.235*(.91+breath*.13);
+    const glow=ctx.createRadialGradient(w/2,h/2,2,w/2,h/2,radius*1.8);
+    glow.addColorStop(0,'rgba(0,225,255,.16)');glow.addColorStop(.48,'rgba(0,160,255,.065)');glow.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+    const pts=nodes.map(n=>project(n,t,radius));
+    for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){
+      const a=pts[i],b=pts[j],dx=a.x-b.x,dy=a.y-b.y,dist=Math.hypot(dx,dy);
+      if(dist<min*.112&&Math.abs(a.z-b.z)<min*.14){
+        ctx.strokeStyle=`rgba(0,218,255,${(1-dist/(min*.112))*.3*((a.s+b.s)/2)})`;
+        ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+      }
+    }
+    for(let k=0;k<3;k++){
+      ctx.save();ctx.translate(w/2,h/2);ctx.rotate(t*.00008*(k%2?1:-1)+k*1.05);ctx.scale(1,.38+k*.13);
+      ctx.beginPath();ctx.ellipse(0,0,radius*(1.23+k*.13),radius*(1.23+k*.13),0,0,TAU);
+      ctx.strokeStyle=`rgba(0,190,255,${.17-k*.025})`;ctx.lineWidth=.8;ctx.stroke();ctx.restore();
+    }
+    pts.forEach((p,i)=>{
+      const n=nodes[i],twinkle=.65+.35*Math.sin(t*.002*n.speed+n.phase),r=n.size*p.s*(.8+breath*.25);
+      ctx.beginPath();ctx.arc(p.x,p.y,r*4,0,TAU);ctx.fillStyle=`rgba(0,210,255,${.075*twinkle})`;ctx.fill();
+      ctx.beginPath();ctx.arc(p.x,p.y,r,0,TAU);ctx.fillStyle=`rgba(125,248,255,${(.52+twinkle*.45)*p.s})`;ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  if('ResizeObserver' in window){try{new ResizeObserver(resize).observe(canvas);}catch(_){}}
+  window.addEventListener('resize',resize,{passive:true});
+  window.addEventListener('orientationchange',()=>setTimeout(resize,120),{passive:true});
+  resize();requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
